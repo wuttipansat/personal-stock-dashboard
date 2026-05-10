@@ -8,89 +8,112 @@ st.set_page_config(
     page_title="Personal Stock Dashboard",
     layout="wide"
 )
+
+if "page" not in st.session_state:
+    st.session_state.page = "Watchlist"
+
+page = st.session_state.page
+
+st.markdown(
+    f"""
+    <style>
+        section[data-testid="stSidebar"] div[data-testid="stButton"] button {{
+            background-color: transparent !important;
+            color: #6b7280 !important;
+            border: none !important;
+            box-shadow: none !important;
+        }}
+
+        section[data-testid="stSidebar"] div[data-testid="stButton"] button:hover {{
+            background-color: transparent !important;
+            color: #14B8A6 !important;
+            border: none !important;
+        }}
+
+        div.st-key-menu_watchlist button {{
+            color: {"#14B8A6" if page == "Watchlist" else "#6b7280"} !important;
+            font-weight: {"700" if page == "Watchlist" else "500"} !important;
+        }}
+
+        div.st-key-menu_portfolio button {{
+            color: {"#14B8A6" if page == "Portfolio" else "#6b7280"} !important;
+            font-weight: {"700" if page == "Portfolio" else "500"} !important;
+        }}
+
+        
+    </style>
+    """,
+    unsafe_allow_html=True
+)
+
 st.markdown(
     """
     <style>
-        /* Main app padding */
-        .block-container {
-            padding-top: 2rem;
-            padding-bottom: 1rem;
-            padding-left: 2rem;
-            padding-right: 2rem;
-            max-width: 100%;
-        }
-
-        /* Reduce vertical spacing between components */
-        div[data-testid="stVerticalBlock"] {
-            gap: 0.6rem;
-        }
-
-        /* Compact tabs */
-        button[data-baseweb="tab"] {
-            padding-top: 0.4rem;
-            padding-bottom: 0.4rem;
-            height: 2.4rem;
-        }
-
-        /* Compact headings */
-        h1 {
-            margin-bottom: 0.4rem;
-        }
-
-        h2, h3 {
-            margin-top: 0.4rem;
-            margin-bottom: 0.3rem;
-        }
-
-        /* Compact metrics */
         div[data-testid="stMetric"] {
-            padding: 0.4rem 0.6rem;
+            min-height: 105px;
+        }
+        .block-container {
+            padding-top: 1.35rem !important;
+        }
+    </style>
+    """,
+    
+    unsafe_allow_html=True
+)
+
+st.markdown(
+    """
+    <style>
+        section[data-testid="stSidebar"] {
+            width: 150px !important;
+            min-width: 150px !important;
         }
 
-        div[data-testid="stMetricValue"] {
-            font-size: 1.3rem;
+        section[data-testid="stSidebar"] > div {
+            width: 150px !important;
+            min-width: 150px !important;
         }
 
-        div[data-testid="stMetricLabel"] {
-            font-size: 0.85rem;
-        }
-
-        /* Compact dataframe/table area */
-        div[data-testid="stDataFrame"] {
-            margin-top: 0.2rem;
-            margin-bottom: 0.2rem;
-        }
-
-        /* Compact plotly chart spacing */
-        div[data-testid="stPlotlyChart"] {
-            margin-top: 0rem;
-            margin-bottom: 0rem;
-        }
-
-        /* Compact widgets */
-        div[data-testid="stSelectbox"],
-        div[data-testid="stNumberInput"],
-        div[data-testid="stTextInput"],
-        div[data-testid="stRadio"] {
-            margin-bottom: 0.2rem;
-        }
-
-        /* Sidebar compact */
         section[data-testid="stSidebar"] .block-container {
-            padding-top: 1rem;
-            padding-left: 1rem;
-            padding-right: 1rem;
+            padding-left: 0.7rem !important;
+            padding-right: 0.5rem !important;
+        }
+
+        section[data-testid="stSidebar"] h1 {
+            font-size: 1.1rem !important;
+            line-height: 1.2 !important;
+        }
+
+        section[data-testid="stSidebar"] h3 {
+            font-size: 0.9rem !important;
+        }
+
+        section[data-testid="stSidebar"] div[data-testid="stButton"] button {
+            font-size: 0.8rem !important;
+            padding-left: 0rem !important;
+            padding-right: 0rem !important;
         }
     </style>
     """,
     unsafe_allow_html=True
 )
 
+with st.sidebar:
+    st.title("Personal Stock Dashboard")
 
-st.title("Personal Stock Dashboard")
-tab1, tab2 = st.tabs(["Stock Watchlist", "Stock Portfolio"])
-with tab1:
-    st.header("📈 Stock Watchlist")
+    st.markdown("### Menu")
+
+    if st.button("⌘  Watchlist", key="menu_watchlist", width="stretch"):
+        st.session_state.page = "Watchlist"
+        st.rerun()
+
+    if st.button("▣  Portfolio", key="menu_portfolio", width="stretch"):
+        st.session_state.page = "Portfolio"
+        st.rerun()
+
+
+if page == "Watchlist":
+    st.header("Stock Watchlist")
 
     watchlist = {
         "Apple": "AAPL",
@@ -187,64 +210,19 @@ with tab1:
     watchlist_df = pd.DataFrame(rows)
     st.dataframe(watchlist_df, use_container_width=True)
 
-with tab2:
+elif page == "Portfolio":
 
-    col1, col2 = st.columns(2)
-    with col1:
-        st.header("💼 Stock Portfolio")
+    st.header("Portfolio Summary")
 
-        st.write("Add your purchased stocks and visualize your portfolio allocation.")
-
-    with col2:
-
-        if "portfolio" not in st.session_state:
-            st.session_state.portfolio = load_portfolio()
-
-        with st.form("add_stock_form"):
-
-            col1, col2, col3 = st.columns(3)
-
-            with col1:
-                ticker = st.text_input("Stock Ticker", placeholder="Example: AAPL")
-
-            with col2: 
-                shares = st.number_input("Number of Shares", min_value=0.0, step=1.0)
-
-            with col3:
-                buy_price = st.number_input("Buy Price per Share", min_value=0.0, step=1.0)
-
-            submitted = st.form_submit_button("Add to Portfolio")
-
-            if submitted:
-                if ticker and shares > 0 and buy_price > 0:
-                    total_value = shares * buy_price
-
-                    new_row = pd.DataFrame([{
-                        "Ticker": ticker.upper(),
-                        "Shares": shares,
-                        "Buy Price": buy_price,
-                        "Total Investment": total_value
-                    }])
-                    
-                    st.session_state.portfolio = pd.concat([
-                        st.session_state.portfolio, new_row
-                    ], ignore_index=True)
-
-                    save_portfolio(st.session_state.portfolio)
-
-                    st.success(f"Added {ticker.upper()} to portfolio")
-                    st.rerun()
-
-                else:
-                    st.warning("Please enter valid stock information.")
+    if "portfolio" not in st.session_state:
+        st.session_state.portfolio = load_portfolio()
 
     portfolio_df = st.session_state.portfolio
+
 
     if not portfolio_df.empty:
         portfolio_df = market_link(portfolio_df)
 
-        st.subheader("Portfolio Summary")
-        
         total_invesment = portfolio_df["Total Investment"].sum()
         total_current_value = portfolio_df["Current Value"].sum()
         total_profit_loss = portfolio_df["Profit / Loss"].sum()
@@ -256,127 +234,302 @@ with tab2:
 
         col1, col2, col3 = st.columns(3)
 
-        col1.metric(
-            "Total Investment",
-            f"${total_invesment:.2f}"
-        )
-
-        col2.metric(
-            "Current Value",
-            f"${total_current_value:.2f}"
-        )
-
-        col3.metric(
-            "Profit / Loss",
-            value=f"${total_profit_loss:,.2f}",
-            delta=f"{total_profit_loss_pct:.2f}%"
-        )
-
-
-        fig = px.pie(
-            portfolio_df,
-            names='Ticker',
-            values="Total Investment",
-            title="Portfolio Allocation",
-            hole=0.3
-        )
-
-        fig.update_layout(
-            height=600,
-            width=800
-        )
-
-        st.plotly_chart(fig, use_container_width=True)
-
-        st.subheader("Portfolio Information")
-
-        st.dataframe(portfolio_df, use_container_width=True)
-
-    else:
-        st.info("No portfolio data yet.")        
-
-    st.subheader("Manage Portfolio")
-
-with st.expander("Remove or Reduce Stock Position"):
-    portfolio_manage_df = check_columns(
-        st.session_state.portfolio
-    )
-
-    if not portfolio_manage_df.empty:
-        selected_index = st.selectbox(
-            "Select stock row",
-            options=portfolio_manage_df.index.tolist(),
-            format_func=lambda idx: (
-                f"Row {idx} | "
-                f"{portfolio_manage_df.loc[idx, 'Ticker']} | "
-                f"{portfolio_manage_df.loc[idx, 'Shares']} shares | "
-                f"Buy Price: ${portfolio_manage_df.loc[idx, 'Buy Price']:,.2f}"
-            )
-        )
-
-        selected_row = portfolio_manage_df.loc[selected_index]
-        current_shares = float(selected_row["Shares"])
-
-        action = st.radio(
-            "Select action",
-            [
-                "Reduce shares",
-                "Remove entire row"
-            ],
-            horizontal=True
-        )
-
-        if action == "Reduce shares":
-            shares_to_remove = st.number_input(
-                "Number of shares to remove",
-                min_value=0.0,
-                max_value=current_shares,
-                value=1.0 if current_shares >= 1 else current_shares,
-                step=1.0
-            )
-
-            st.caption(
-                f"Current shares: {current_shares} | "
-                f"Remaining after remove: {current_shares - shares_to_remove}"
-            )
-
-            if st.button("Remove Selected Shares"):
-                st.session_state.portfolio = allocate_shares(
-                    portfolio_df=st.session_state.portfolio,
-                    selected_index=selected_index,
-                    shares_to_remove=shares_to_remove,
-                    remove_all=False
+        with col1:
+            with st.container(border=True):
+                st.metric(
+                    "Total Investment",
+                    f"${total_invesment:,.2f}",
+                    delta=" ",
+                    delta_color="off"
                 )
 
-                save_portfolio(st.session_state.portfolio)
-
-                st.success("Selected shares removed successfully.")
-                st.rerun()
-
-        else:
-            st.warning(
-                "This will remove the selected row from your portfolio."
-            )
-
-            if st.button("Remove Entire Row"):
-                st.session_state.portfolio = allocate_shares(
-                    portfolio_df=st.session_state.portfolio,
-                    selected_index=selected_index,
-                    remove_all=True
+        with col2:
+            with st.container(border=True):
+                st.metric(
+                    "Current Value",
+                    f"${total_current_value:,.2f}",
+                    delta=" ",
+                    delta_color="off"
                 )
 
-                save_portfolio(st.session_state.portfolio)
-
-                st.success("Selected row removed successfully.")
-                st.rerun()
+        with col3:
+            with st.container(border=True):
+                st.metric(
+                    "Profit / Loss",
+                    value=f"${total_profit_loss:,.2f}",
+                    delta=f"{total_profit_loss_pct:.2f}%"
+                )
 
     else:
-        st.info("No portfolio data to manage.")
+        st.info("No portfolio data yet.")
+
+    LOWER_CARD_HEIGHT = 760
+    PIE_HEIGHT = 610
+    TABLE_HEIGHT = 230
+    col1, col2 = st.columns(2)
+
+    with col1:
+        if not portfolio_df.empty:
+            with st.container(border=True, height=LOWER_CARD_HEIGHT):
+                st.subheader("Portfolio Allocation")
+
+                fig = px.pie(
+                    portfolio_df,
+                    names="Ticker",
+                    values="Total Investment",
+                    title="",
+                    hole=0.3,
+                    color_discrete_sequence=[
+                        "#0f4d5c",
+                        "#1a7d8e",
+                        "#26a9ba",
+                        "#4dcfe0",
+                        "#9ef0ff"
+                    ]
+                )
+
+                fig.update_traces(
+                    textposition="inside",
+                    textinfo="percent+label",
+                    textfont_size=16,
+                    marker=dict(
+                        line=dict(
+                            color="white",
+                            width=2
+                        )
+                    )
+                )
+
+                fig.update_layout(
+                    height=PIE_HEIGHT,
+                    paper_bgcolor="rgba(0,0,0,0)",
+                    plot_bgcolor="rgba(0,0,0,0)",
+                    font=dict(
+                        size=16,
+                        color="#111827"
+                    ),
+                    legend=dict(
+                        font=dict(
+                            size=14,
+                            color="#374151"
+                        ),
+                        orientation="v",
+                        yanchor="middle",
+                        y=0.5,
+                        xanchor="left",
+                        x=1.02
+                    ),
+                    margin=dict(
+                        l=20,
+                        r=20,
+                        t=0,
+                        b=20
+                    )
+                )
+
+                st.plotly_chart(fig, use_container_width=True)
+
+    with col2:
+        with st.container(border=True, height=LOWER_CARD_HEIGHT):
+
+            if not portfolio_df.empty:
+                st.subheader("Portfolio Information")
+
+                st.dataframe(
+                    portfolio_df,
+                    use_container_width=True,
+                    height=TABLE_HEIGHT
+                )
+
+                st.divider()
+
+            st.subheader("Manage Portfolio")
+
+            portfolio_manage_df = check_columns(st.session_state.portfolio)
+
+            if portfolio_manage_df.empty:
+                action_options = ["Add stock"]
+            else:
+                action_options = [
+                    "Add stock",
+                    "Reduce shares",
+                    "Remove entire row"
+                ]
+
+            action = st.segmented_control(
+                "Choose action",
+                options=action_options,
+                default="Add stock",
+                label_visibility="collapsed"
+            )
 
 
-with st.sidebar:
-    st.title("Personal Stock Dashboard")
+            if action == "Add stock":
+                st.markdown("#### Add New Stock")
 
-    st.caption("Personal stock tracking app")
+                with st.form("add_stock_form", clear_on_submit=True):
+                    col1, col2, col3 = st.columns(3)
 
-    st.caption("Developed by Wuttipan Satienpaisan.")
+                    with col1:
+                        ticker = st.text_input(
+                            "Stock Ticker",
+                            placeholder="Example: AAPL"
+                        )
+
+                    with col2:
+                        shares = st.number_input(
+                            "Number of Shares",
+                            min_value=0.0,
+                            step=1.0
+                        )
+
+                    with col3:
+                        buy_price = st.number_input(
+                            "Buy Price per Share",
+                            min_value=0.0,
+                            step=1.0
+                        )
+
+                    total_value = shares * buy_price
+
+                    st.caption(f"Total Investment: ${total_value:,.2f}")
+
+                    submitted = st.form_submit_button(
+                        "Add to Portfolio",
+                        width="stretch"
+                    )
+
+                    if submitted:
+                        if ticker and shares > 0 and buy_price > 0:
+                            new_row = pd.DataFrame([{
+                                "Ticker": ticker.upper(),
+                                "Shares": shares,
+                                "Buy Price": buy_price,
+                                "Total Investment": total_value
+                            }])
+
+                            st.session_state.portfolio = pd.concat(
+                                [st.session_state.portfolio, new_row],
+                                ignore_index=True
+                            )
+
+                            save_portfolio(st.session_state.portfolio)
+
+                            st.success(f"Added {ticker.upper()} to portfolio")
+                            st.rerun()
+
+                        else:
+                            st.warning("Please enter valid stock information.")
+
+            elif action == "Reduce shares":
+                st.markdown("#### Reduce Shares")
+
+                selected_index = st.selectbox(
+                    "Select stock position",
+                    options=portfolio_manage_df.index.tolist(),
+                    format_func=lambda idx: (
+                        f"{portfolio_manage_df.loc[idx, 'Ticker']} | "
+                        f"{portfolio_manage_df.loc[idx, 'Shares']} shares | "
+                        f"Buy Price: ${portfolio_manage_df.loc[idx, 'Buy Price']:,.2f}"
+                    ),
+                    key="reduce_selected_index"
+                )
+
+                selected_row = portfolio_manage_df.loc[selected_index]
+                current_shares = float(selected_row["Shares"])
+
+                col1, col2, col3 = st.columns(3)
+
+                col1.metric("Ticker", selected_row["Ticker"])
+                col2.metric("Current Shares", f"{current_shares:g}")
+                col3.metric("Buy Price", f"${selected_row['Buy Price']:,.2f}")
+
+                with st.form("reduce_stock_form"):
+                    shares_to_remove = st.number_input(
+                        "Shares to remove",
+                        min_value=0.0,
+                        max_value=current_shares,
+                        value=1.0 if current_shares >= 1 else current_shares,
+                        step=1.0
+                    )
+
+                    remaining_shares = current_shares - shares_to_remove
+
+                    st.caption(
+                        f"Remaining shares after removal: {remaining_shares:g}"
+                    )
+
+                    submitted = st.form_submit_button(
+                        "Reduce Selected Shares",
+                        width="stretch"
+                    )
+
+                    if submitted:
+                        if shares_to_remove <= 0:
+                            st.warning("Please enter shares greater than 0.")
+
+                        else:
+                            st.session_state.portfolio = allocate_shares(
+                                portfolio_df=st.session_state.portfolio,
+                                selected_index=selected_index,
+                                shares_to_remove=shares_to_remove,
+                                remove_all=False
+                            )
+
+                            save_portfolio(st.session_state.portfolio)
+
+                            st.success("Selected shares reduced successfully.")
+                            st.rerun()
+
+
+            elif action == "Remove entire row":
+                st.markdown("#### Remove Entire Stock Position")
+
+                selected_index = st.selectbox(
+                    "Select stock position",
+                    options=portfolio_manage_df.index.tolist(),
+                    format_func=lambda idx: (
+                        f"{portfolio_manage_df.loc[idx, 'Ticker']} | "
+                        f"{portfolio_manage_df.loc[idx, 'Shares']} shares | "
+                        f"Buy Price: ${portfolio_manage_df.loc[idx, 'Buy Price']:,.2f}"
+                    ),
+                    key="remove_selected_index"
+                )
+
+                selected_row = portfolio_manage_df.loc[selected_index]
+
+                col1, col2, col3 = st.columns(3)
+
+                col1.metric("Ticker", selected_row["Ticker"])
+                col2.metric("Shares", f"{float(selected_row['Shares']):g}")
+                col3.metric("Investment", f"${selected_row['Total Investment']:,.2f}")
+
+                st.warning("This action will remove the selected row from your portfolio.")
+
+                with st.form("remove_stock_form"):
+                    confirm_remove = st.checkbox(
+                        "I confirm that I want to remove this stock position."
+                    )
+
+                    submitted = st.form_submit_button(
+                        "Remove Entire Row",
+                        width="stretch"
+                    )
+
+                    if submitted:
+                        if not confirm_remove:
+                            st.warning("Please confirm before removing.")
+
+                        else:
+                            st.session_state.portfolio = allocate_shares(
+                                portfolio_df=st.session_state.portfolio,
+                                selected_index=selected_index,
+                                remove_all=True
+                            )
+
+                            save_portfolio(st.session_state.portfolio)
+
+                            st.success("Selected row removed successfully.")
+                            st.rerun()
+
+        
